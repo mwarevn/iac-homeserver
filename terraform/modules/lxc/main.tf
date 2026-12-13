@@ -1,8 +1,7 @@
 terraform {
   required_providers {
-    proxmox = {
-      source = "bpg/proxmox"
-    }
+    proxmox = { source = "bpg/proxmox" }
+    random  = { source = "hashicorp/random" }
   }
 }
 
@@ -10,11 +9,6 @@ resource "random_password" "lxc_password" {
   length           = 16
   override_special = "_%@"
   special          = true
-}
-
-resource "tls_private_key" "lxc_key" {
-  algorithm = "RSA"
-  rsa_bits  = 2048
 }
 
 resource "proxmox_virtual_environment_container" "this" {
@@ -46,7 +40,7 @@ resource "proxmox_virtual_environment_container" "this" {
     }
 
     user_account {
-      keys     = [trimspace(tls_private_key.lxc_key.public_key_openssh)]
+      keys     = var.ssh_public_keys
       password = random_password.lxc_password.result
     }
   }

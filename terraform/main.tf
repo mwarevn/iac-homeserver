@@ -19,6 +19,9 @@ provider "proxmox" {
 }
 
 locals {
+
+  standard_ssh_keys = [trimspace(file(pathexpand(var.ssh_public_key_path)))]
+
   lxc_containers = {
     "LXC-Adguard-test" = {
       vm_id      = 201
@@ -49,8 +52,8 @@ locals {
     }
   }
 
-  vm = {
-    "VM-Vault" = {
+  virtual_machines = {
+    "VM-Vault-Test" = {
         vm_id      = 301
         vm_name    = "VM-Vault"
         description = "Vault VM"
@@ -74,45 +77,66 @@ module "lxc" {
   source   = "./modules/lxc"
   for_each = local.lxc_containers
 
-  node_name  = "pve"
-  vm_id      = each.value.vm_id
-  hostname   = each.key
-  cores      = each.value.cores
-  memory     = each.value.memory
-  disk_size  = each.value.disk_size
-  ip_address = each.value.ip_address
-  gateway    = each.value.gateway
-  description = each.value.description
+  node_name        = "pve"
+  vm_id            = each.value.vm_id
+  hostname         = each.key
+  cores            = each.value.cores
+  memory           = each.value.memory
+  disk_size        = each.value.disk_size
+  ip_address       = each.value.ip_address
+  gateway          = each.value.gateway
+  ssh_public_keys  = local.standard_ssh_keys
+  template_file_id = "local:vztmpl/debian-13-standard_13.6-1_amd64.tar.zst"
+  os_type          = "debian"
 }
 
 module "vm" {
   source   = "./modules/vm"
-  for_each = local.vm
+  for_each = local.virtual_machines
 
-  node_name  = "pve"
-  vm_id      = each.value.vm_id
-  vm_name    = each.value.vm_name
-  cpu_cores  = each.value.cpu_cores
-  memory_mb     = each.value.memory_mb
-  datastore_id = each.value.datastore_id
-  disk_size  = each.value.disk_size
-  network_bridge = each.value.network_bridge
-  ip_address = each.value.ip_address
-  gateway    = each.value.gateway
-  dns_servers = each.value.dns_servers
-  vm_username = each.value.vm_username
-  ssh_public_keys = each.value.ssh_public_keys
+  node_name       = "pve"
+  vm_name         = each.key
+  description     = "Managed by Terraform"
+  vm_id           = each.value.vm_id
+  cpu_cores       = each.value.cpu_cores
+  memory_mb       = each.value.memory_mb
+  datastore_id    = "local-lvm"
+  disk_size       = each.value.disk_size
+  image_file_id   = "local:import/jammy-server-cloudimg-amd64.qcow2"
+  network_bridge  = "vmbr0"
+  ip_address      = each.value.ip_address
+  gateway         = each.value.gateway
+  dns_servers     = ["1.1.1.1", "8.8.8.8"]
+  vm_username     = each.value.vm_username
+  ssh_public_keys = local.standard_ssh_keys
 }
 
-# Xuất toàn bộ thông tin đăng nhập của cả 3 LXC
-output "lxc_credentials" {
+resource "local_file" "ansible_inventory" {
+  filename = "${path.module}/ansible/inventory.ini"
+  content  = <<-EOT
+    [lxc_containers]
+    %{for name, inst in module.lxc~}
+    ${name} ansible_host=${inst.ip_address} ansible_user=${inst.username}
+    %{endfor~}
+
+    [virtual_machines]
+    %{for name, inst in module.vm~}
+    ${name} ansible_host=${inst.ip_address} ansible_user=${inst.username}
+    %{endfor~}
+
+    [all:vars]
+    ansible_ssh_private_key_file=${var.ssh_private_key_path}
+    ansible_ssh_common_args='-o StrictHostKeyChecking=no'
+  EOT
+}
+
+
+// exprort passwds
+output "emergency_passwords" {
   sensitive = true
   value = {
-    for name, mod in module.lxc : name => {
-      password    = mod.password
-      private_key = mod.private_key
-      public_key  = mod.public_key
-    }
+    lxc = { for k, v in module.lxc : k => v.password }
+    vm  = { for k, v in module.vm : k => v.password }
   }
 }
 

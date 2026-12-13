@@ -1,13 +1,12 @@
+output "ip_address" {
+  value = split("/", var.ip_address)[0]
+}
+
+output "username" {
+  value = var.vm_username
+}
+
 output "password" {
   value     = random_password.vm_password.result
   sensitive = true
-}
-
-output "private_key" {
-  value     = tls_private_key.vm_key.private_key_pem
-  sensitive = true
-}
-
-output "public_key" {
-  value = tls_private_key.vm_key.public_key_openssh
 }

@@ -1,14 +1,15 @@
-variable "proxmox_endpoint" {
-  description = "The endpoint for the Proxmox API"
+variable "proxmox_endpoint" { type = string }
+variable "proxmox_username" { type = string }
+variable "proxmox_password" { type = string }
+
+variable "ssh_public_key_path" {
+  description = "Đường dẫn tới file SSH Public Key trên máy"
   type        = string
+  default     = "~/.ssh/id_ed25519.pub"
 }
 
-variable "proxmox_username" {
-  description = "The username for the Proxmox API"
+variable "ssh_private_key_path" {
+  description = "Đường dẫn tới file SSH Private Key cho Ansible"
   type        = string
-}
-
-variable "proxmox_password" {
-  description = "The password for the Proxmox API"
-  type        = string
+  default     = "~/.ssh/id_ed25519"
 }
