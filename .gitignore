@@ -5,3 +5,6 @@ terraform/.terraform.lock.hcl
 terraform/.terraform.tfstate.lock.info
 terraform/terraform.tfstate
 terraform/ansible/inventory.ini
+
+#ai
+opencode.json
