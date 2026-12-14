@@ -67,6 +67,8 @@ resource "proxmox_virtual_environment_vm" "this" {
       password = random_password.vm_password.result
       keys     = var.ssh_public_keys
     }
+
+    user_data_file_id = proxmox_virtual_environment_file.cloud_init_user_data.id
   }
 }
 
@@ -79,4 +81,34 @@ resource "proxmox_download_file" "ubuntu_cloud_image" {
   url          = "https://cloud-images.ubuntu.com/jammy/current/jammy-server-cloudimg-amd64.img"
   # need to rename the file to *.qcow2 to indicate the actual file format for import
   file_name = "jammy-server-cloudimg-amd64.qcow2"
+}
+
+# Create file for cloud-init user-data
+resource "proxmox_virtual_environment_file" "cloud_init_user_data" {
+  content_type = "snippets"
+  datastore_id = "local"
+  node_name    = var.node_name
+
+  source_raw {
+    data = <<-EOF
+      #cloud-config
+      users:
+        - name: ${var.vm_username}
+          sudo: ALL=(ALL) NOPASSWD:ALL
+          shell: /bin/bash
+          lock_passwd: false
+          plain_text_passwd: ${random_password.vm_password.result}
+          ssh_authorized_keys:
+            %{ for key in var.ssh_public_keys ~}
+                  - ${key}
+            %{ endfor ~}
+      package_update: true
+      packages:
+        - qemu-guest-agent
+      runcmd:
+        - systemctl enable --now qemu-guest-agent
+    EOF
+
+    file_name = "user-data-vm.yaml"
+  }
 }
