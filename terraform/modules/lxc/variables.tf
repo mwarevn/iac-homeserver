@@ -9,3 +9,8 @@ variable "gateway"          { type = string }
 variable "ssh_public_keys"  { type = list(string) }
 variable "template_file_id" { type = string }
 variable "os_type"          { type = string }
+
+variable "dns_servers"      {
+    type = list(string)
+    default = ["1.1.1.1"]
+}

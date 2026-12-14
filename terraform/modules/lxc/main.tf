@@ -39,6 +39,10 @@ resource "proxmox_virtual_environment_container" "this" {
       }
     }
 
+    dns {
+      servers = var.dns_servers
+    }
+
     user_account {
       keys     = var.ssh_public_keys
       password = random_password.lxc_password.result
@@ -46,7 +50,7 @@ resource "proxmox_virtual_environment_container" "this" {
   }
 
   network_interface {
-    name = "veth0"
+    name = "veth0" # virtual ether interface
   }
 
   disk {

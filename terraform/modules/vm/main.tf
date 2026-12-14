@@ -26,7 +26,7 @@ resource "proxmox_virtual_environment_vm" "this" {
   cpu {
     cores   = var.cpu_cores
     sockets = 1
-    type    = "x86-64-v2-AES"
+    type    = "host"
   }
 
   memory {
@@ -36,7 +36,7 @@ resource "proxmox_virtual_environment_vm" "this" {
   disk {
     datastore_id = var.datastore_id
     # import_from  = var.image_file_id      # use for local image file
-    import_from  = proxmox_virtual_environment_download_file.ubuntu_cloud_image.id
+    import_from  = proxmox_download_file.ubuntu_cloud_image.id
     interface    = "virtio0"
     iothread     = true
     discard      = "on"

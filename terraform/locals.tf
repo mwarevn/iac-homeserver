@@ -3,26 +3,35 @@ locals {
   standard_ssh_keys = [trimspace(file(pathexpand(var.ssh_public_key_path)))]
 
   lxc_containers = {
-    "LXC-Adguard-test" = {
+    "LXC-ReverseProxy" = {
       vm_id      = 201
       cores      = 2
       memory     = 512
-      disk_size  = 3
-      ip_address = "192.168.1.201/24"
-      gateway    = "192.168.1.1"
-      description = "AdGuard Home LXC container"
+      disk_size  = 2
+      ip_address = "192.168.2.201/24"
+      gateway    = "192.168.2.1"
+      description = "Reverse Proxy LXC container"
     }
-    "LXC-Rustdesk-test" = {
+    "LXC-DNS-Resolver" = {
       vm_id      = 202
       cores      = 2
       memory     = 512
       disk_size  = 2
-      ip_address = "192.168.1.202/24"
-      gateway    = "192.168.1.1"
+      ip_address = "192.168.2.202/24"
+      gateway    = "192.168.2.1"
+      description = "AdGuard Home LXC container"
+    }
+    "LXC-RemoteServer" = {
+      vm_id      = 203
+      cores      = 2
+      memory     = 512
+      disk_size  = 2
+      ip_address = "192.168.2.203/24"
+      gateway    = "192.168.2.1"
       description = "RustDesk LXC container"
     }
     "LXC-Tools" = {
-      vm_id      = 203
+      vm_id      = 204
       cores      = 1
       memory     = 512
       disk_size  = 1
@@ -33,10 +42,10 @@ locals {
   }
 
   virtual_machines = {
-    "VM-Vault-Test" = {
+    "VM-PasswordManager" = {
         vm_id      = 301
-        vm_name    = "VM-Vault"
-        description = "Vault VM"
+        vm_name    = "VM-PasswordManager"
+        description = "Password Manager VM"
         node_name  = "pve"
         cpu_cores  = 2
         memory_mb     = 2048
