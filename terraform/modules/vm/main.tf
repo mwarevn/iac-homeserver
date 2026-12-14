@@ -1,7 +1,11 @@
 terraform {
   required_providers {
-    proxmox = { source = "bpg/proxmox" }
-    random  = { source = "hashicorp/random" }
+    proxmox = {
+      source = "bpg/proxmox"
+    }
+    random = {
+      source = "hashicorp/random"
+    }
   }
 }
 
@@ -62,53 +66,55 @@ resource "proxmox_virtual_environment_vm" "this" {
       servers = var.dns_servers
     }
 
-    user_account {
-      username = var.vm_username
-      password = random_password.vm_password.result
-      keys     = var.ssh_public_keys
-    }
-
-    user_data_file_id = proxmox_virtual_environment_file.cloud_init_user_data.id
+    # Note: Using user_data_file_id overrides the user_account block below in Proxmox.
+    # The user_account logic has been moved directly into the cloud-config file below.
+    user_data_file_id = proxmox_virtual_environment_file.user_data_cloud_config.id
   }
 }
-
 
 # Download the cloud image for the VM
 resource "proxmox_download_file" "ubuntu_cloud_image" {
   content_type = "import"
   datastore_id = "local"
-  node_name    = "pve"
+  node_name    = var.node_name
   url          = "https://cloud-images.ubuntu.com/jammy/current/jammy-server-cloudimg-amd64.img"
   # need to rename the file to *.qcow2 to indicate the actual file format for import
   file_name = "jammy-server-cloudimg-amd64.qcow2"
 }
 
 # Create file for cloud-init user-data
-resource "proxmox_virtual_environment_file" "cloud_init_user_data" {
+resource "proxmox_virtual_environment_file" "user_data_cloud_config" {
   content_type = "snippets"
   datastore_id = "local"
   node_name    = var.node_name
 
   source_raw {
     data = <<-EOF
-      #cloud-config
-      users:
-        - name: ${var.vm_username}
-          sudo: ALL=(ALL) NOPASSWD:ALL
-          shell: /bin/bash
-          lock_passwd: false
-          plain_text_passwd: ${random_password.vm_password.result}
-          ssh_authorized_keys:
-            %{ for key in var.ssh_public_keys ~}
-                  - ${key}
-            %{ endfor ~}
-      package_update: true
-      packages:
-        - qemu-guest-agent
-      runcmd:
-        - systemctl enable --now qemu-guest-agent
+    #cloud-config
+    hostname: ${var.vm_name}
+    timezone: America/Toronto
+    users:
+      - default
+      - name: ${var.vm_username}
+        passwd: ${random_password.vm_password.bcrypt_hash}
+        lock_passwd: false
+        groups:
+          - sudo
+        shell: /bin/bash
+        ssh_authorized_keys:
+          - ${join("\n          - ", var.ssh_public_keys)}
+        sudo: ALL=(ALL) NOPASSWD:ALL
+    package_update: true
+    packages:
+      - qemu-guest-agent
+      - net-tools
+      - curl
+    runcmd:
+      - systemctl enable qemu-guest-agent
+      - systemctl start qemu-guest-agent
+      - echo "done" > /tmp/cloud-config.done
     EOF
 
-    file_name = "user-data-vm.yaml"
+    file_name = "${var.vm_name}-cloud-config.yaml"
   }
 }
