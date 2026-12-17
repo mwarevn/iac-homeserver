@@ -1,0 +1,19 @@
+- name: My first play # a play
+  hosts: virtual_machines
+  tasks:
+      - name: Ping my hosts
+        ansible.builtin.ping:
+
+      - name: Print message
+        ansible.builtin.debug:
+            msg: Hello world
+
+- name: Second play # a play
+  hosts: virtual_machines
+  tasks:
+      - name: Ping my hosts
+        ansible.builtin.ping:
+
+      - name: Print message
+        ansible.builtin.debug:
+            msg: Hello world

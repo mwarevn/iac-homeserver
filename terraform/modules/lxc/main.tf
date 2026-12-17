@@ -9,13 +9,17 @@ resource "random_password" "lxc_password" {
   length           = 16
   override_special = "_%@"
   special          = true
+  keepers = {
+    vm_id = var.vm_id
+  }
 }
 
 resource "proxmox_virtual_environment_container" "this" {
-  description  = "Managed by Terraform"
+  description  = var.description
   node_name    = var.node_name
   vm_id        = var.vm_id
   unprivileged = true
+  tags         = var.tags
 
   features {
     nesting = true
@@ -35,7 +39,7 @@ resource "proxmox_virtual_environment_container" "this" {
     ip_config {
       ipv4 {
         address = var.ip_address
-        gateway = var.gateway
+        gateway = var.ip_address == "dhcp" ? null : var.gateway
       }
     }
 
@@ -50,11 +54,12 @@ resource "proxmox_virtual_environment_container" "this" {
   }
 
   network_interface {
-    name = "veth0" # virtual ether interface
+    name   = "eth0"
+    bridge = var.network_bridge
   }
 
   disk {
-    datastore_id = "local-lvm"
+    datastore_id = var.datastore_id
     size         = var.disk_size
   }
 
@@ -64,8 +69,8 @@ resource "proxmox_virtual_environment_container" "this" {
   }
 
   startup {
-    order      = "3"
-    up_delay   = "60"
-    down_delay = "60"
+    order      = var.startup_order
+    up_delay   = var.startup_up_delay
+    down_delay = var.startup_down_delay
   }
 }

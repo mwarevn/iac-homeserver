@@ -1,12 +1,15 @@
 output "ip_address" {
-  value = split("/", var.ip_address)[0]
+  description = "Container IPv4 address (without CIDR)"
+  value       = var.ip_address == "dhcp" ? "dhcp" : split("/", var.ip_address)[0]
 }
 
 output "username" {
-  value = "root"
+  description = "Container SSH username"
+  value       = "root"
 }
 
 output "password" {
-  value     = random_password.lxc_password.result
-  sensitive = true
+  description = "Container root password"
+  value       = random_password.lxc_password.result
+  sensitive   = true
 }
